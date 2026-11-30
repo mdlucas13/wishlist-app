@@ -2,6 +2,12 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Allow claimants to query their own claim records across all wishlists.
+    match /{path=**}/claimOwners/{claimOwnerId} {
+      allow get, list: if request.auth != null
+                       && resource.data.claimedBy == request.auth.uid;
+    }
+
     match /wishlists/{wishlistId} {
       allow get: if true;
       allow list: if request.auth != null

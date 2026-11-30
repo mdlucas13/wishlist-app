@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <title>Wishworthy — wish lists for every occasion</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="style.css?v=20261117-1" />
+    <link rel="stylesheet" href="style.css?v=20261117-5" />
   </head>
   <body>
     <div class="floating-shape shape-a" aria-hidden="true"></div>
@@ -71,6 +71,7 @@
           <div id="wishlist-management">
             <nav class="wishlist-tabs" role="tablist" aria-label="Wishlist actions">
               <button class="wishlist-tab active" id="tab-my-wishlists" type="button" role="tab" aria-selected="true" aria-controls="panel-my-wishlists" data-wishlist-tab="my-wishlists">My wishlists</button>
+              <button class="wishlist-tab" id="tab-my-claims" type="button" role="tab" aria-selected="false" aria-controls="panel-my-claims" data-wishlist-tab="my-claims">My claims</button>
               <button class="wishlist-tab" id="tab-create-wishlist" type="button" role="tab" aria-selected="false" aria-controls="panel-create-wishlist" data-wishlist-tab="create-wishlist">Create</button>
               <button class="wishlist-tab" id="tab-open-wishlist" type="button" role="tab" aria-selected="false" aria-controls="panel-open-wishlist" data-wishlist-tab="open-wishlist">Open shared</button>
             </nav>
@@ -78,6 +79,11 @@
             <section id="panel-my-wishlists" class="wishlist-tab-panel" role="tabpanel" aria-labelledby="tab-my-wishlists">
               <h2>My wishlists</h2>
               <div id="my-wishlists" class="card"></div>
+            </section>
+
+            <section id="panel-my-claims" class="wishlist-tab-panel hidden" role="tabpanel" aria-labelledby="tab-my-claims" hidden>
+              <h2>My claims</h2>
+              <div id="my-claims-list" class="my-claims-list card" aria-live="polite"></div>
             </section>
 
             <section id="panel-create-wishlist" class="wishlist-tab-panel hidden" role="tabpanel" aria-labelledby="tab-create-wishlist" hidden>
@@ -134,7 +140,6 @@
             <button id="back-to-wishlists-btn" type="button" class="btn ghost">Back to wishlists</button>
           </section>
 
-          <p id="wishlist-help-note" class="note">Friends can view shared links and sign in to claim gifts.</p>
         </section>
 
         <section class="panel wishlist-panel" aria-label="Wishlist">
@@ -145,7 +150,7 @@
                 <h2 id="wishlist-title-label"></h2>
               </div>
               <div id="share-block" class="share-block">
-                <label for="share-link" class="share-label">Share this link</label>
+                <label for="share-link" class="share-label">Share</label>
                 <div class="share-input-row">
                   <input
                     id="share-link"
@@ -159,7 +164,7 @@
                   </button>
                 </div>
                 <p id="share-help" class="share-help">
-                  Friends can view this list and sign in to claim items.
+                  Friends can claim items after signing in.
                 </p>
               </div>
             </header>
@@ -186,7 +191,10 @@
               </div>
               <button type="submit" class="btn primary add-btn">Add item</button>
             </form>
-            <p id="owner-item-help" class="note hidden">If this wishlist isn’t shared, you can mark items no longer needed yourself. Visitors can still claim available items as usual.</p>
+            <details id="owner-item-help" class="owner-tip hidden">
+              <summary>How item availability works</summary>
+              <p>Mark items no longer needed to move them below. Visitors can claim available items.</p>
+            </details>
             <p id="add-item-message" class="note" role="status"></p>
 
             <div id="items-empty" class="empty-state">
@@ -194,7 +202,6 @@
               <p id="items-empty-copy">Add the first one using the form above.</p>
             </div>
             <ul id="items-list" class="items-list" aria-live="polite"></ul>
-            <footer id="wishlist-footer" class="wishlist-footer" aria-live="polite"></footer>
           </div>
 
           <div id="no-wishlist-message" class="card empty-link hidden">
@@ -208,6 +215,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-    <script src="script.js?v=20261117-1"></script>
+    <script src="script.js?v=20261117-5"></script>
   </body>
 </html>

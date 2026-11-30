@@ -6,11 +6,13 @@ This is a Christmas wishlist for Kenz and Ash.
 
 The rules in `firestore.rules` protect wishlist ownership, validate claims against each list's `availableItemIds`, and keep claimant UIDs in private `claimOwners` documents. Public `claims` documents contain only an item ID and timestamp so visitors can still see that an item is unavailable.
 
-Deploy them with the Firebase CLI:
+Deploy the Firestore rules and the collection-group index used by **My Claims** with the Firebase CLI:
 
 ```sh
-firebase deploy --only firestore:rules --project wishlist-app-4dc57
+firebase deploy --only firestore --project wishlist-app-4dc57
 ```
+
+The `claimOwners.claimedBy` collection-group index lets a signed-in user find claims across all wishlists.
 
 Existing wishlists are initialized with `availableItemIds` when their owner opens each list in the updated app. Until then, new claims on those lists will be rejected by the rules.
 

@@ -33,7 +33,6 @@ const profileMenu = document.getElementById("profile-menu");
 const accountButton = document.getElementById("account-button");
 const menuSignOutButton = document.getElementById("menu-sign-out-btn");
 const wishlistManagement = document.getElementById("wishlist-management");
-const wishlistHelpNote = document.getElementById("wishlist-help-note");
 const accountView = document.getElementById("account-view");
 const accountEmail = document.getElementById("account-email");
 const accountFirstName = document.getElementById("account-first-name");
@@ -45,6 +44,7 @@ const changePasswordButton = document.getElementById("change-password-btn");
 const wishlistTabButtons = Array.from(document.querySelectorAll("[data-wishlist-tab]"));
 const wishlistTabPanels = Array.from(document.querySelectorAll(".wishlist-tab-panel"));
 const myWishlists = document.getElementById("my-wishlists");
+const myClaimsList = document.getElementById("my-claims-list");
 const shareBlock = document.getElementById("share-block");
 
 const ownerForm = document.getElementById("create-owner-form");
@@ -66,7 +66,6 @@ const itemsEmpty = document.getElementById("items-empty");
 const itemsEmptyTitle = document.getElementById("items-empty-title");
 const itemsEmptyCopy = document.getElementById("items-empty-copy");
 const itemsList = document.getElementById("items-list");
-const wishlistFooter = document.getElementById("wishlist-footer");
 const noWishlistMessage = document.getElementById("no-wishlist-message");
 
 let currentUser = null;
@@ -95,6 +94,7 @@ function activateWishlistTab(tabName) {
     panel.classList.toggle("hidden", !active);
   });
   shareBlock.classList.toggle("hidden", tabName !== "my-wishlists");
+  if (tabName === "my-claims") void loadMyClaims();
 }
 
 wishlistTabButtons.forEach((button) => {
@@ -373,6 +373,102 @@ async function loadMyWishlists() {
   }
 }
 
+async function loadMyClaims() {
+  myClaimsList.replaceChildren();
+
+  if (!currentUser) return;
+
+  const loadingMessage = document.createElement("p");
+  loadingMessage.className = "note";
+  loadingMessage.textContent = "Loading claims…";
+  myClaimsList.appendChild(loadingMessage);
+
+  try {
+    const snapshot = await db.collectionGroup("claimOwners")
+      .where("claimedBy", "==", currentUser.uid)
+      .get();
+
+    if (snapshot.empty) {
+      myClaimsList.textContent = "You haven’t claimed any items yet.";
+      return;
+    }
+
+    const records = snapshot.docs.map((doc) => ({
+      itemId: doc.id,
+      wishlistRef: doc.ref.parent.parent,
+      claimedAt: doc.data().claimedAt
+    })).filter((record) => record.wishlistRef);
+    const wishlistRefs = new Map(records.map((record) => [record.wishlistRef.path, record.wishlistRef]));
+    const wishlistSnapshots = await Promise.all(
+      [...wishlistRefs.entries()].map(async ([path, ref]) => [path, await ref.get()])
+    );
+    const wishlistsByPath = new Map(wishlistSnapshots);
+    const claims = records.map((record) => {
+      const wishlistDoc = wishlistsByPath.get(record.wishlistRef.path);
+      if (!wishlistDoc?.exists) return null;
+
+      const wishlist = wishlistDoc.data();
+      if (wishlist.ownerUid === currentUser.uid) return null;
+      const item = (wishlist.items || []).find((entry) => entry.id === record.itemId);
+      if (!item || item.ownerStatus || item.purchased) return null;
+
+      return {
+        item,
+        itemId: record.itemId,
+        wishlistId: wishlistDoc.id,
+        wishlistTitle: wishlist.title || "Wishlist",
+        ownerName: wishlist.ownerName || "Wishlist owner",
+        claimedAt: record.claimedAt
+      };
+    }).filter(Boolean);
+
+    claims.sort((a, b) => (b.claimedAt?.toMillis?.() || 0) - (a.claimedAt?.toMillis?.() || 0));
+    myClaimsList.replaceChildren();
+
+    if (!claims.length) {
+      myClaimsList.textContent = "You haven’t claimed any items yet.";
+      return;
+    }
+
+    claims.forEach((claim) => {
+      const row = document.createElement("article");
+      row.className = "my-claim-row";
+
+      const details = document.createElement("div");
+      details.className = "my-claim-details";
+      const title = document.createElement("strong");
+      title.textContent = claim.item.title || "Untitled item";
+      const listLabel = document.createElement("span");
+      listLabel.textContent = `${claim.wishlistTitle} · ${claim.ownerName}`;
+      details.append(title, listLabel);
+
+      const actions = document.createElement("div");
+      actions.className = "my-claim-actions";
+      const viewButton = document.createElement("button");
+      viewButton.type = "button";
+      viewButton.className = "btn quiet small";
+      viewButton.textContent = "View list";
+      viewButton.addEventListener("click", async () => {
+        activateWishlistTab("my-wishlists");
+        await loadWishlistById(claim.wishlistId, true);
+      });
+      const undoButton = document.createElement("button");
+      undoButton.type = "button";
+      undoButton.className = "btn quiet small";
+      undoButton.textContent = "Undo";
+      undoButton.setAttribute("aria-label", `Undo claim for ${claim.item.title || "item"}`);
+      undoButton.addEventListener("click", () => undoClaim(claim.itemId, claim.wishlistId));
+      actions.append(viewButton, undoButton);
+
+      row.append(details, actions);
+      myClaimsList.appendChild(row);
+    });
+  } catch (error) {
+    console.error("Could not load your claims:", error);
+    myClaimsList.textContent = `Could not load your claims: ${error.message || "Please try again."}`;
+  }
+}
+
 async function deleteWishlist(id, title) {
   if (!currentUser || !confirm(`Delete “${title}” and all its items? This cannot be undone.`)) return;
 
@@ -417,7 +513,7 @@ function render() {
     wishlistShell.classList.add("hidden");
     itemsList.replaceChildren();
     itemsEmpty.classList.add("hidden");
-    wishlistFooter.textContent = "";
+    ownerItemHelp.classList.add("hidden");
     addItemForm.classList.add("hidden");
     noWishlistMessage.classList.toggle("hidden", !getWishlistIdFromUrl());
     return;
@@ -441,7 +537,30 @@ function render() {
       : "Check back later for gift ideas.";
   }
 
-  wishlist.items.forEach((item) => {
+  const isOffList = (item) => Boolean(claims[item.id] || item.purchased || item.ownerStatus);
+  const activeItems = wishlist.items.filter((item) => !isOffList(item));
+  const offListItems = wishlist.items.filter(isOffList);
+  const orderedItems = [...activeItems, ...offListItems];
+
+  if (activeItems.length) {
+    const sectionHeading = document.createElement("li");
+    sectionHeading.className = "items-section-heading active-section-heading";
+    const heading = document.createElement("h3");
+    heading.textContent = `Available · ${activeItems.length}`;
+    sectionHeading.appendChild(heading);
+    itemsList.appendChild(sectionHeading);
+  }
+
+  orderedItems.forEach((item, index) => {
+    if (index === activeItems.length && offListItems.length) {
+      const sectionHeading = document.createElement("li");
+      sectionHeading.className = "items-section-heading";
+      const heading = document.createElement("h3");
+      heading.textContent = `No longer needed · ${offListItems.length}`;
+      sectionHeading.appendChild(heading);
+      itemsList.appendChild(sectionHeading);
+    }
+
     const visitorClaim = Boolean(claims[item.id]);
     const ownerMarkedOffList = Boolean(item.ownerStatus || item.purchased);
     const offList = visitorClaim || ownerMarkedOffList;
@@ -511,14 +630,14 @@ function render() {
     if (isOwner) {
       const editButton = document.createElement("button");
       editButton.type = "button";
-      editButton.className = "btn ghost small";
+      editButton.className = "btn quiet small";
       editButton.textContent = "Edit";
       editButton.addEventListener("click", () => showItemEditor(li, item));
       actions.appendChild(editButton);
 
       const removeButton = document.createElement("button");
       removeButton.type = "button";
-      removeButton.className = "btn danger small";
+      removeButton.className = "btn quiet-danger small";
       removeButton.textContent = "Remove";
       removeButton.addEventListener("click", () => handleDeleteItem(item.id));
       actions.appendChild(removeButton);
@@ -529,14 +648,14 @@ function render() {
       if (item.ownerStatus || item.purchased) {
         const availableButton = document.createElement("button");
         availableButton.type = "button";
-        availableButton.className = "btn ghost small";
+        availableButton.className = "btn quiet small";
         availableButton.textContent = "Make available";
         availableButton.addEventListener("click", () => handleOwnerItemStatus(item.id, null));
         statusControls.appendChild(availableButton);
       } else {
         const statusButton = document.createElement("button");
         statusButton.type = "button";
-        statusButton.className = "btn ghost small";
+        statusButton.className = "btn quiet small";
         statusButton.textContent = "Mark no longer needed";
         statusButton.addEventListener("click", () => handleOwnerItemStatus(item.id, "not-needed"));
         statusControls.appendChild(statusButton);
@@ -547,7 +666,7 @@ function render() {
       if (!ownerMarkedOffList && currentUser && myClaims[item.id]) {
         const undoButton = document.createElement("button");
         undoButton.type = "button";
-        undoButton.className = "btn ghost small";
+        undoButton.className = "btn quiet small";
         undoButton.textContent = "Undo claim";
         undoButton.addEventListener("click", () => undoClaim(item.id));
         actions.appendChild(undoButton);
@@ -565,13 +684,6 @@ function render() {
     itemsList.appendChild(li);
   });
 
-  const unavailableCount = wishlist.items.filter((item) =>
-    claims[item.id] || item.purchased || item.ownerStatus
-  ).length;
-
-  wishlistFooter.textContent = isOwner
-    ? `${wishlist.items.length} item(s) · ${unavailableCount} off the list`
-    : `${Math.max(0, wishlist.items.length - unavailableCount)} still available · ${unavailableCount} off the list`;
 }
 
 async function handleOwnerItemStatus(itemId, ownerStatus) {
@@ -836,15 +948,15 @@ async function handleDeleteItem(itemId) {
   }
 }
 
-async function undoClaim(itemId) {
-  if (!currentUser || !viewModel.wishlist) return;
+async function undoClaim(itemId, wishlistId = viewModel.wishlist?.id) {
+  if (!currentUser || !wishlistId) return;
 
   const claimRef = wishlistsRef
-    .doc(viewModel.wishlist.id)
+    .doc(wishlistId)
     .collection("claims")
     .doc(itemId);
   const claimOwnerRef = wishlistsRef
-    .doc(viewModel.wishlist.id)
+    .doc(wishlistId)
     .collection("claimOwners")
     .doc(itemId);
 
@@ -860,6 +972,7 @@ async function undoClaim(itemId) {
     batch.delete(claimRef);
     batch.delete(claimOwnerRef);
     await batch.commit();
+    await loadMyClaims();
   } catch (error) {
     console.error("Could not undo claim:", error);
     alert(`Could not undo claim: ${error.message}`);
@@ -906,6 +1019,7 @@ async function claimItem(itemId) {
         claimedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
     });
+    if (!document.getElementById("panel-my-claims").hidden) await loadMyClaims();
   } catch (error) {
     console.error("Could not claim item:", error);
     alert(`Could not claim item: ${error.message}`);
@@ -968,7 +1082,6 @@ accountButton.addEventListener("click", () => {
   profileButton.setAttribute("aria-expanded", "false");
   wishlistManagement.classList.add("hidden");
   openLinkForm.classList.add("hidden");
-  wishlistHelpNote.classList.add("hidden");
   signedInView.classList.add("account-mode");
   accountView.classList.remove("hidden");
   accountMessage.textContent = "";
@@ -978,7 +1091,6 @@ document.getElementById("back-to-wishlists-btn").addEventListener("click", () =>
   signedInView.classList.remove("account-mode");
   wishlistManagement.classList.remove("hidden");
   openLinkForm.classList.remove("hidden");
-  wishlistHelpNote.classList.remove("hidden");
 });
 menuSignOutButton.addEventListener("click", () => auth.signOut());
 changePasswordButton.addEventListener("click", async () => {

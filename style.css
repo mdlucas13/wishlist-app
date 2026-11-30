@@ -307,7 +307,7 @@ p {
 
 .wishlist-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   padding-bottom: 7px;
   border-bottom: 1px solid var(--color-border);
@@ -377,6 +377,49 @@ p {
   margin-top: 8px;
 }
 
+.my-claims-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+}
+
+.my-claim-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.my-claim-row:last-child {
+  border-bottom: 0;
+}
+
+.my-claim-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.my-claim-details strong {
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.my-claim-details span {
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+}
+
+.my-claim-actions {
+  display: flex;
+  gap: 2px;
+  margin-left: -8px;
+}
+
 .wishlist-delete {
   flex: 0 0 auto;
   color: #9f3a46;
@@ -392,10 +435,6 @@ p {
   background: var(--color-surface-soft) !important;
   color: var(--color-accent-strong);
   font-weight: 600;
-}
-
-#wishlist-help-note {
-  margin: 16px 0 0;
 }
 
 .panel-help {
@@ -416,6 +455,7 @@ p {
 
 .wishlist-shell {
   margin-top: 4px;
+  padding: 22px;
 }
 
 .form-card + .form-card {
@@ -643,6 +683,20 @@ input:focus-visible {
   --btn-border: var(--color-border);
 }
 
+.btn.quiet {
+  --btn-bg: transparent;
+  --btn-bg-hover: rgba(102, 86, 200, 0.07);
+  --btn-color: #686579;
+  --btn-border: transparent;
+}
+
+.btn.quiet-danger {
+  --btn-bg: transparent;
+  --btn-bg-hover: rgba(220, 38, 38, 0.07);
+  --btn-color: #9f5660;
+  --btn-border: transparent;
+}
+
 .btn.danger {
   --btn-bg: var(--color-danger-soft);
   --btn-bg-hover: rgba(220, 38, 38, 0.12);
@@ -687,7 +741,14 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-bottom: 10px;
+  margin-bottom: 18px;
+}
+
+.wishlist-header h2 {
+  margin: 3px 0 0;
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
 }
 
 .wishlist-owner {
@@ -701,13 +762,17 @@ input:focus-visible {
 .share-block {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+  padding: 11px 12px;
+  border: 1px solid #eeeaf8;
+  border-radius: 14px;
+  background: #fbfaff;
 }
 
 .share-label {
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: #4b5563;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-accent-strong);
 }
 
 .share-input-row {
@@ -721,8 +786,29 @@ input:focus-visible {
 
 .share-help {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   color: var(--color-text-muted);
+}
+
+.owner-tip {
+  margin: 4px 0 12px;
+  padding: 9px 12px;
+  border-left: 3px solid #d8d0ff;
+  border-radius: 0 10px 10px 0;
+  background: #fbfaff;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.owner-tip summary {
+  color: var(--color-accent-strong);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.owner-tip p {
+  margin: 7px 0 1px;
+  line-height: 1.45;
 }
 
 @media (min-width: 720px) {
@@ -745,6 +831,26 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.items-section-heading {
+  margin-top: 15px;
+  padding: 12px 2px 1px;
+  border-top: 1px solid #e7e2f2;
+}
+
+.items-section-heading h3 {
+  margin: 0;
+  color: #69627a;
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.items-section-heading.active-section-heading {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .item-card {
@@ -852,9 +958,10 @@ input:focus-visible {
 
 .item-actions {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-items: center;
+  justify-content: flex-end;
 }
 
 .item-owner-controls {
@@ -875,9 +982,15 @@ input:focus-visible {
 }
 
 .item-card.off-list {
+  padding: 8px 11px;
   background: #f8f7fa;
-  border-style: dashed;
-  border-color: #c8c2d7;
+  border-color: #d9d5e0;
+  box-shadow: none;
+}
+
+.item-card.off-list .item-description {
+  margin: 3px 0 5px;
+  font-size: 0.82rem;
 }
 
 .item-card.off-list .item-title,
@@ -895,7 +1008,8 @@ input:focus-visible {
   background: #ece9f2;
   color: #484254;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  text-transform: none;
+  letter-spacing: 0.01em;
 }
 
 /* Responsive tweaks */
@@ -930,22 +1044,6 @@ input:focus-visible {
 .empty-state p {
   margin: 0;
   font-size: 0.9rem;
-}
-
-.wishlist-footer {
-  margin-top: 8px;
-  border-radius: 999px;
-  padding: 7px 12px;
-  font-size: 0.78rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--color-surface-soft);
-  color: var(--color-accent-strong);
-}
-
-.wishlist-footer strong {
-  font-weight: 600;
 }
 
 /* SECTION: Utilities */
